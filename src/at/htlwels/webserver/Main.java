@@ -4,8 +4,10 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.LinkedList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.locks.ReentrantLock;
 
 public class Main {
     public static void main(String[] args) {
@@ -15,22 +17,19 @@ public class Main {
 
             System.out.println("[WebServer] initializing ...");
 
+            ReentrantLock lock = new ReentrantLock();
+            final LinkedList<Integer> database = new LinkedList<>();
+
             //max. 20 connections
             ExecutorService threadPool = Executors.newFixedThreadPool(20);
             try (ServerSocket welcomeSocket = new ServerSocket(SERVER_PORT)) {
-
                 System.out.println("[WebServer] listening on port: " + welcomeSocket.getLocalSocketAddress());
-
                 while (!Thread.currentThread().isInterrupted()) {
-                    System.out.println("[WebServer] waiting for requests...");
-
                     Socket clientSocket = welcomeSocket.accept();
-                    System.out.println("[WebServer] established connection to: " + clientSocket.getInetAddress());
-
+                    //System.out.println("[WebServer] established connection to: " + clientSocket.getInetAddress());
                     // ClientHandler is responsible for a client -> start thread
-                    threadPool.execute(new ClientHandler(clientSocket, "./www"));
+                    threadPool.execute(new ClientHandler(clientSocket, database, lock));
                 }
-                System.out.println("[WebServer] stopped!");
             }
         } catch (FileNotFoundException e) {
             e.printStackTrace();
