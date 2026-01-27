@@ -119,6 +119,7 @@ public class ClientHandler implements Runnable {
 					clientParams.put(params.split(":")[0], params.split(":")[1]);
 				}
 
+				// send HTTP response to client
 				String header = response.createHeader();
 				os.write(header.getBytes());
 				os.write(response.getData());
