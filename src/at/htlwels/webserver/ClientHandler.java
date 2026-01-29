@@ -36,8 +36,10 @@ public class ClientHandler implements Runnable {
 
 				if(httpRequest != null)
 					parts = httpRequest.split(" ");
-				if (parts.length != 3) // 400 Bad request
+
+				if (parts.length != 3) { // 400 Bad request
 					response.setResponseCode(400);
+				}
 				else {
 					String method = parts[0].toUpperCase();
 					String url = parts[1];
@@ -103,6 +105,21 @@ public class ClientHandler implements Runnable {
 								data = sb.toString().getBytes(StandardCharsets.UTF_8);
 
 							}
+							else if(url.contains("favicon.ico")) {
+								url = "./www" + url;
+								response.setContentType(url);
+								File myFile = new File(url);
+								try( FileInputStream inputStream = new FileInputStream(myFile)) {
+									data = new byte[(int) myFile.length()];
+									inputStream.read(data);
+									response.setData(data);
+									//file loaded done & OK
+									response.setResponseCode(200);
+								}
+								catch (IOException io) {
+									response.setResponseCode(500);
+								}
+							}
 							response.setData(data);
 							//OK
 							response.setResponseCode(200);
@@ -110,19 +127,19 @@ public class ClientHandler implements Runnable {
 							response.setResponseCode(505);
 					} else // 405 Method not allowed
 						response.setResponseCode(405);
-				}
 
-				// read all parameters from client (...and dump them)
-				String params;
-				Map<String, String> clientParams = new HashMap<>();
-				while ((params = reader.readLine()) != null && (params.length() > 0)) {
-					clientParams.put(params.split(":")[0], params.split(":")[1]);
-				}
+					// read all parameters from client (...and dump them)
+					String params;
+					Map<String, String> clientParams = new HashMap<>();
+					while ((params = reader.readLine()) != null && (params.length() > 0)) {
+						clientParams.put(params.split(":")[0], params.split(":")[1]);
+					}
 
-				// send HTTP response to client
-				String header = response.createHeader();
-				os.write(header.getBytes());
-				os.write(response.getData());
+					// send HTTP response to client
+					String header = response.createHeader();
+					os.write(header.getBytes());
+					os.write(response.getData());
+				}
 			} catch (IOException e) {
 			e.printStackTrace();
 		} finally {
